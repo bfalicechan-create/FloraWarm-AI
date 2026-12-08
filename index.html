@@ -20,45 +20,5 @@
 </head>
 <body class="h-full bg-[#FAF5EF] text-[#5C4B3E] font-sans antialiased selection:bg-[#c86d51]/20 selection:text-[#7e3622]">
   <div id="root"></div>
-
-  <section id="pruning-guide-section" style="max-width: 960px; margin: 24px auto 40px; padding: 20px; border: 1px solid #e6ddd3; border-radius: 14px; background: #ffffff;">
-    <h2 style="margin-top: 0;">安全換盆、修剪與繁殖圖解指導</h2>
-    <p style="color: #6b5b4e; margin-top: 4px;">上傳植株側面照或根系照，標註建議下刀點（節點上方約 0.5 cm），並生成介質配比與繁殖步驟。</p>
-
-    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px;">
-      <label for="guide-image-input" style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 8px; background: #edf6f2; color: #1b4332; border: 1px solid #74c69d; font-weight: 600; cursor: pointer;">
-        <i class="fa-solid fa-camera"></i>
-        <span>選擇植株照片</span>
-      </label>
-      <input type="file" id="guide-image-input" accept="image/*" style="display: none;" />
-      <span id="guide-file-name" style="font-size: 13px; color: #6b5b4e;">尚未選擇檔案</span>
-
-      <input type="text" id="guide-plant-input" placeholder="植物名稱（可留空，由 AI 判斷）" style="padding: 8px 10px; border: 1px solid #d5c9be; border-radius: 8px; width: 170px;" />
-      <input type="text" id="guide-climate-input" value="台灣亞熱帶高溫高濕，室內通風一般" style="padding: 8px 10px; border: 1px solid #d5c9be; border-radius: 8px; min-width: 230px; flex: 1;" />
-      <button type="button" id="guide-run-btn" style="padding: 9px 18px; border: none; border-radius: 8px; background: #2d6a4f; color: #fff; font-weight: 600; cursor: pointer;">
-        產生圖解指導
-      </button>
-    </div>
-
-    <div id="guide-status" style="margin-bottom: 14px; font-weight: 600; color: #1b4332; min-height: 20px;"></div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start;">
-      <div>
-        <div id="guide-canvas-wrap" style="position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #f4f6f5; min-height: 220px;">
-          <img id="guide-preview-img" alt="植株預覽圖" style="display: none; width: 100%; height: auto;" />
-          <svg id="guide-overlay-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"
-               style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;">
-          </svg>
-        </div>
-        <div id="guide-overlay-legend" style="margin-top: 10px; font-size: 14px; line-height: 1.6;"></div>
-      </div>
-
-      <div id="guide-result-panel" style="background: #f8faf9; padding: 16px; border-radius: 12px; border: 1px solid #e3ece7;">
-        <p style="color: #777; margin: 0;">尚未產生指導結果。</p>
-      </div>
-    </div>
-  </section>
-
-  <script src="./pruning_skill.js"></script>
 </body>
 </html>
