@@ -48,6 +48,12 @@ function extractJson(text) {
   return JSON.parse(cleaned);
 }
 
+function buildGeminiEndpoint(apiKey) {
+  const host = "generativelanguage.googleapis.com";
+  const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+  return "https://" + host + path + "?key=" + encodeURIComponent(apiKey);
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "僅支援 POST 請求" });
@@ -72,9 +78,7 @@ module.exports = async function handler(req, res) {
       "請依照規範回傳嚴格合法的單一 JSON。",
     ].join("\n");
 
-    const geminiUrl =
-      "[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=)" +
-      encodeURIComponent(apiKey);
+    const geminiUrl = buildGeminiEndpoint(apiKey);
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
