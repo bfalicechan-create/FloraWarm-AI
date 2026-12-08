@@ -50,7 +50,7 @@ function extractJson(text) {
 
 function buildGeminiEndpoint(apiKey) {
   const host = "generativelanguage.googleapis.com";
-  const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+  const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent";
   return "https://" + host + path + "?key=" + encodeURIComponent(apiKey);
 }
 
