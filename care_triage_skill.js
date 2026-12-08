@@ -101,8 +101,7 @@
     section.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
         <div>
-          <h2 style="margin:0;font-size:1.15rem;color:#4A3728;">植栽症狀快篩與每日照護打卡（Skill 增強模組）</h2>
-          <p style="margin:4px 0 0;font-size:0.9rem;color:#7A6655;">參考 PlantVillage 症狀分診邏輯與 Canvas 任務回饋設計</p>
+          <h2 style="margin:0;font-size:1.15rem;color:#4A3728;">植栽症狀快篩與每日照護打卡</h2>
         </div>
         <div id="fw-streak-badge" style="background:#EEF5EC;color:#2F5E2E;padding:6px 12px;border-radius:999px;font-weight:600;font-size:0.9rem;">
           連續守護：${state.streak || 1} 天
