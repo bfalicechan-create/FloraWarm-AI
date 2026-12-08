@@ -74,28 +74,27 @@ module.exports = async function handler(req, res) {
       "請依照規範回傳嚴格合法的單一 JSON。",
     ].join("\n");
 
-    const geminiRes = await fetch(
-      `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SKILL_SYSTEM_PROMPT }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { inlineData: { mimeType: mimeType || "image/jpeg", data: imageBase64 } },
-                { text: userPrompt },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
+    const geminiUrl = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
+
+    const geminiRes = await fetch(geminiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SKILL_SYSTEM_PROMPT }] },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { inlineData: { mimeType: mimeType || "image/jpeg", data: imageBase64 } },
+              { text: userPrompt },
+            ],
           },
-        }),
-      }
-    );
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+        },
+      }),
+    });
 
     const rawGeminiText = await geminiRes.text();
     if (!geminiRes.ok) {
