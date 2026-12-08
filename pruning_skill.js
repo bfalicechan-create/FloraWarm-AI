@@ -1,11 +1,9 @@
 (() => {
-  const SKILL_BASE = "./skills/guided-repotting-pruning";
-
   const els = {
     fileInput: document.getElementById("guide-image-input"),
+    fileName: document.getElementById("guide-file-name"),
     plantInput: document.getElementById("guide-plant-input"),
     climateInput: document.getElementById("guide-climate-input"),
-    apiKeyInput: document.getElementById("guide-api-key-input"),
     runBtn: document.getElementById("guide-run-btn"),
     status: document.getElementById("guide-status"),
     img: document.getElementById("guide-preview-img"),
@@ -14,31 +12,10 @@
     panel: document.getElementById("guide-result-panel"),
   };
 
-  let skillBundleCache = null;
-
-  async function loadSkillBundle() {
-    if (skillBundleCache) return skillBundleCache;
-
-    const paths = [
-      `${SKILL_BASE}/SKILL.md`,
-      `${SKILL_BASE}/references/substrate-recipes.md`,
-      `${SKILL_BASE}/references/cut-node-rules.md`,
-    ];
-
-    const responses = await Promise.all(
-      paths.map(async (p) => {
-        const res = await fetch(p);
-        if (!res.ok) throw new Error(`無法載入 ${p} (HTTP ${res.status})`);
-        return res.text();
-      })
-    );
-
-    skillBundleCache = {
-      skillMd: responses[0],
-      substrateRecipes: responses[1],
-      cutNodeRules: responses[2],
-    };
-    return skillBundleCache;
+  function setStatus(msg, isError = false) {
+    if (!els.status) return;
+    els.status.textContent = msg;
+    els.status.style.color = isError ? "#c1121f" : "#1b4332";
   }
 
   function fileToBase64(file) {
@@ -50,18 +27,9 @@
         if (!base64) return reject(new Error("圖片編碼失敗"));
         resolve({ base64, mimeType: file.type || "image/jpeg", dataUrl: result });
       };
-      reader.onerror = reject;
+      reader.onerror = () => reject(new Error("讀取檔案失敗"));
       reader.readAsDataURL(file);
     });
-  }
-
-  function extractJson(text) {
-    const cleaned = String(text || "")
-      .replace(/^```json\s*/i, "")
-      .replace(/^```\s*/i, "")
-      .replace(/\s*```$/i, "")
-      .trim();
-    return JSON.parse(cleaned);
   }
 
   function renderOverlays(overlays = []) {
@@ -75,7 +43,7 @@
       if (ov.type === "cut_line" && [ov.x1, ov.y1, ov.x2, ov.y2].every((n) => typeof n === "number")) {
         const strokeColor = ov.category === "trim_rot" ? "#d62828" : "#e63946";
 
-        const line = document.createElementNS("[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)", "line");
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
         line.setAttribute("x1", ov.x1);
         line.setAttribute("y1", ov.y1);
         line.setAttribute("x2", ov.x2);
@@ -89,7 +57,7 @@
         const tagX = Math.min(820, Math.max(20, ov.x2 + 12));
         const tagY = Math.min(950, Math.max(36, ov.y2));
 
-        const text = document.createElementNS("[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)", "text");
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
         text.setAttribute("x", tagX);
         text.setAttribute("y", tagY);
         text.setAttribute("fill", "#ffffff");
@@ -109,7 +77,7 @@
         const isRot = ov.category === "rotten_root";
         const color = isRot ? "#d62828" : "#2b9348";
 
-        const rect = document.createElementNS("[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)", "rect");
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
         rect.setAttribute("x", xmin);
         rect.setAttribute("y", ymin);
         rect.setAttribute("width", Math.max(10, xmax - xmin));
@@ -139,12 +107,7 @@
     const soilSteps = Array.isArray(prop.soil_propagation) ? prop.soil_propagation : [];
 
     const mixHtml = mix.length
-      ? mix
-          .map(
-            (m) =>
-              `<li><strong>${m.material} ${m.percentage}%</strong>${m.role ? `：${m.role}` : ""}</li>`
-          )
-          .join("")
+      ? mix.map((m) => `<li><strong>${m.material} ${m.percentage}%</strong>${m.role ? `：${m.role}` : ""}</li>`).join("")
       : "<li>無介質比例資料</li>";
 
     const shopHtml = shopping.length
@@ -179,83 +142,64 @@
   els.fileInput?.addEventListener("change", async () => {
     const file = els.fileInput.files?.[0];
     if (!file) return;
-    const { dataUrl } = await fileToBase64(file);
-    els.img.src = dataUrl;
-    els.img.style.display = "block";
-    els.svg.innerHTML = "";
-    els.legend.innerHTML = "";
+    if (els.fileName) els.fileName.textContent = file.name;
+    try {
+      const { dataUrl } = await fileToBase64(file);
+      els.img.src = dataUrl;
+      els.img.style.display = "block";
+      els.svg.innerHTML = "";
+      els.legend.innerHTML = "";
+      setStatus(`已載入照片「${file.name}」，可按「產生圖解指導」。`);
+    } catch (err) {
+      setStatus(`預覽失敗：${err.message}`, true);
+    }
   });
 
   els.runBtn?.addEventListener("click", async () => {
-    const file = els.fileInput.files?.[0];
-    const apiKey = els.apiKeyInput.value.trim();
-
+    const file = els.fileInput?.files?.[0];
     if (!file) {
-      els.status.textContent = "請先選擇一張植株或根系照片。";
+      setStatus("請先點選左側「選擇植株照片」。", true);
       return;
     }
-    if (!apiKey) {
-      els.status.textContent = "請先輸入 Gemini API Key。";
-      return;
-    }
+
+    els.runBtn.disabled = true;
+    els.runBtn.style.opacity = "0.65";
+    setStatus("正在送出照片至 /api/pruning-guide 分析，請稍候...");
 
     try {
-      els.status.textContent = "正在載入 Skill 規範與分析照片...";
-      const bundle = await loadSkillBundle();
       const { base64, mimeType } = await fileToBase64(file);
+      const res = await fetch("/api/pruning-guide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageBase64: base64,
+          mimeType,
+          plantName: els.plantInput?.value.trim() || "",
+          climate: els.climateInput?.value.trim() || "",
+        }),
+      });
 
-      const systemInstruction = [
-        bundle.skillMd,
-        "\n\n--- 參考資料：substrate-recipes.md ---\n",
-        bundle.substrateRecipes,
-        "\n\n--- 參考資料：cut-node-rules.md ---\n",
-        bundle.cutNodeRules,
-      ].join("");
-
-      const userPrompt = [
-        `植物名稱參考：${els.plantInput.value.trim() || "未指定，請依照片辨識"}`,
-        `所在氣候與環境：${els.climateInput.value.trim() || "台灣亞熱帶高溫高濕"}`,
-        "請依照 SKILL.md 規範回傳嚴格合法的單一 JSON。",
-      ].join("\n");
-
-      const res = await fetch(
-        `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  { inlineData: { mimeType, data: base64 } },
-                  { text: userPrompt },
-                ],
-              },
-            ],
-            generationConfig: {
-              responseMimeType: "application/json",
-            },
-          }),
-        }
-      );
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`API 呼叫失敗 (${res.status})：${errText}`);
+      const rawText = await res.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`後端回傳非 JSON（HTTP ${res.status}）：${rawText.slice(0, 120)}`);
       }
 
-      const jsonRes = await res.json();
-      const rawText = jsonRes?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const parsed = extractJson(rawText);
+      if (!res.ok) {
+        throw new Error(data.error || `請求失敗 (HTTP ${res.status})`);
+      }
 
-      renderOverlays(parsed.visual_overlays);
-      renderPlan(parsed);
-      els.status.textContent = "已完成圖解指導與配土建議。";
+      renderOverlays(data.visual_overlays);
+      renderPlan(data);
+      setStatus("已完成圖解指導與配土建議。");
     } catch (err) {
       console.error(err);
-      els.status.textContent = `發生錯誤：${err.message}`;
+      setStatus(`發生錯誤：${err.message}`, true);
+    } finally {
+      els.runBtn.disabled = false;
+      els.runBtn.style.opacity = "1";
     }
   });
 })();
